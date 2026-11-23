@@ -10,7 +10,7 @@ Code, data and per-claim outputs for *EmeraldMindX: A Hybrid Framework for Green
 | `datasets/data/` | Evidence of the GreenClaims reports: page-level text (`text.tar.gz`), extracted KPIs (`kpis.tar.gz`) and image descriptions (`image_desc.tar.gz`) |
 | `schemas/`, `kpi_definitions.json` | Knowledge-graph schema and KPI definitions used to build EmeraldGraphX |
 | `graph_latest.json` | EmeraldGraphX as an edge list |
-| `src/EmeraldKG/` | Construction of EmeraldGraphX (steps `0`–`6b`), classification with the EmeraldMind graph retrieval (`7-classify.py`) EMX-KGRAG with guided beam search (`emx_kgrag.py`) and the EMX-Anchor-BFS comparator (`emx_anchor_bfs.py`) |
+| `src/EmeraldKG/` | Construction of EmeraldGraphX (steps `0`–`6b`), classification with the EmeraldMind graph retrieval (`7-classify.py`), EMX-KGRAG with guided beam search (`emx_kgrag.py`) and the EMX-Anchor-BFS comparator (`emx_anchor_bfs.py`) |
 | `src/EmeraldDB/` | Construction of EmeraldDBX (`vectordb.py`) and EMX-RAG (`emx_rag.py`) |
 | `src/baseline.py` | Baseline (LLM without retrieval) |
 | `src/voting_scripts/` | EMX-VOTING (`emx-voting.py`) and EMX-SVOTING (`emx-svoting.py`) |
@@ -55,7 +55,7 @@ Classification, judging and ILORA evaluation use temperature 0 or close to it (E
 2. Build the evidence stores: `src/EmeraldKG/0-…` to `6b-…` in order for EmeraldGraphX, and `src/EmeraldDB/vectordb.py` for EmeraldDBX.
 3. Classify the claims with `src/baseline.py`, `src/EmeraldDB/emx_rag.py` and `src/EmeraldKG/emx_kgrag.py`.
 4. Select between EMX-RAG and EMX-KGRAG with `src/voting_scripts/emx-voting.py` or `emx-svoting.py` (`--panel-size 1|3|5|7`).
-5. Score the justifications with `llm_judge_scripts/pipeline_ranking.py` and plot them with `llm_judge_scripts/ilora_eval.py`.
+5. Score the justifications with `llm_judge_scripts/pipeline_ranking.py` and plot them with `llm_judge_scripts/ilora_eval.py`. With `--selection` (e.g. `emx-svoting:results/voting_results/emx_svoting/emx_svoting_5_judges.csv`), `pipeline_ranking.py` also derives the scores of a voting variant from those of EMX-RAG and EMX-KGRAG.
 
 Scripts with command-line options list them with `--help`. The others are configured at the top of the file.
 
@@ -66,7 +66,7 @@ Scripts with command-line options list them with `--help`. The others are config
 | `results/emx_pipelines/` | Baseline, EMX-RAG and EMX-KGRAG: label, justification and retrieved evidence for every claim |
 | `results/base_predictions.csv` | Gold label and the EMX-RAG and EMX-KGRAG labels for every claim |
 | `results/voting_results/` | EMX-VOTING and EMX-SVOTING for panels of 1, 3, 5 and 7 judges: votes or summed confidences, selected pipeline and final label per claim. The file `abstention_summary.csv` gives overall accuracy and abstentions |
-| `results/pip_ranking/` | ILORA scores of every justification (Fig. 8) |
+| `results/pip_ranking/` | ILORA scores of every justification (Fig. 8). The voting variants receive the score of the justification they select. When the EMX-SVOTING judges are tied and EMX-SVOTING abstains (13 claims), the score of the EMX-KGRAG justification is used |
 | `results/expert_review/` | Anonymized responses of the expert review (Section S3 of the supplementary material): label validation and justification quality review, one row per judgement, with the gold labels and the pipeline behind each anonymized justification |
 
 These files contain the per-claim outputs behind the EmeraldMindX results of the paper.

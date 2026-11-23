@@ -132,7 +132,7 @@ def read_pipeline_csv(path: str) -> pd.DataFrame:
 
 
 def score_path(output_dir: str, pipeline: str, dataset: str) -> str:
-    return os.path.join(output_dir, pipeline, f"{dataset}.csv")
+    return os.path.join(output_dir, pipeline, f"{dataset}_ranking.csv")
 
 
 def already_scored(path: str) -> set:
@@ -251,7 +251,8 @@ def score_pipeline(
             rows.append(
                 {
                     "claim": record["claim"],
-                    "predicted_label": record["predicted_label"],
+                    "claim_norm": record["claim_key"],
+                    "label": record["predicted_label"],
                     "justification": record["justification"],
                     **scores,
                 }
@@ -290,12 +291,13 @@ def derive_pipeline(
         frame["claim_key"] = frame["claim"].map(normalize)
         scored[winner] = frame.drop_duplicates("claim_key").set_index("claim_key")
 
-    rows, undecided, missing = [], 0, 0
+    rows, tied, missing = [], 0, 0
     for _, prediction in predictions.iterrows():
-        winner = str(prediction.get("winner", "")).strip().lower()
+        winner = str(prediction.get("winner", prediction.get("selected_pipeline", "")))
+        winner = winner.strip().lower().replace("emx-", "")
         if winner not in scored:
-            undecided += 1
-            continue
+            tied += 1
+            winner = "kgrag"
         key = normalize(prediction["claim"])
         if key not in scored[winner].index:
             missing += 1
@@ -304,9 +306,10 @@ def derive_pipeline(
         rows.append(
             {
                 "claim": source["claim"],
-                "predicted_label": source["predicted_label"],
+                "claim_norm": key,
+                "label": source["label"],
                 "justification": source["justification"],
-                "winner": winner,
+                "winner": "graphrag" if winner == "kgrag" else winner,
                 **{name: float(source[name]) for name in SCORE_COLUMNS},
             }
         )
@@ -319,7 +322,7 @@ def derive_pipeline(
 
     print(
         f"\n  {label} / {dataset}: {len(rows)} derived, "
-        f"{undecided} undecided, {missing} unscored"
+        f"{tied} tied (scored with emx-kgrag), {missing} unscored"
     )
 
 
@@ -344,7 +347,7 @@ def main() -> None:
         type=parse_selection_spec,
         metavar="LABEL:PREDICTIONS_CSV",
         help="A voting variant to derive, e.g. "
-        "emx-voting:results/voting_5/predictions.csv",
+        "emx-voting:results/voting_results/emx_voting/emx_voting_5_judges.csv",
     )
     parser.add_argument("--output-dir", default=OUTPUT_DIR)
     parser.add_argument("--model", default=DEFAULT_MODEL)
@@ -393,7 +396,10 @@ def main() -> None:
         predictions = pd.read_csv(selection["path"])
         for dataset in datasets:
             subset = (
-                predictions[predictions["dataset"] == dataset]
+                predictions[
+                    predictions["dataset"].str.lower().str.replace("_", "")
+                    == dataset.lower().replace("_", "")
+                ]
                 if "dataset" in predictions.columns
                 else predictions
             )
