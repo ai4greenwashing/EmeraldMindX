@@ -9,8 +9,8 @@ Code, data and per-claim outputs for *EmeraldMindX: A Hybrid Framework for Green
 | `datasets/` | The three evaluation datasets (`green_claims.csv`, `emerald_data.csv`, `emerald_promise.csv`) |
 | `datasets/data/` | Evidence of the GreenClaims reports: page-level text (`text.tar.gz`), extracted KPIs (`kpis.tar.gz`) and image descriptions (`image_desc.tar.gz`) |
 | `schemas/`, `kpi_definitions.json` | Knowledge-graph schema and KPI definitions used to build EmeraldGraphX |
-| `graph_latest.json` | EmeraldGraphX as an edge list |
-| `src/EmeraldKG/` | Construction of EmeraldGraphX (steps `0`–`6b`), classification with the EmeraldMind graph retrieval (`7-classify.py`), EMX-KGRAG with guided beam search (`emx_kgrag.py`) and the EMX-Anchor-BFS comparator (`emx_anchor_bfs.py`) |
+| `graph_latest.json` | The knowledge graph of EmeraldMind, on which EmeraldGraphX is built, as an edge list. EmeraldGraphX adds the nine EmeraldPromise reports, which are not redistributed, and the Anchor nodes (Section IV of the paper) |
+| `src/EmeraldKG/` | Graph construction from the reports (steps `0`–`5`), decomposition and embedding of the claims (`6a`, `6b`), classification with the EmeraldMind graph retrieval (`7-classify.py`), EMX-KGRAG with guided beam search (`emx_kgrag.py`) and the EMX-Anchor-BFS comparator (`emx_anchor_bfs.py`) |
 | `src/EmeraldDB/` | Construction of EmeraldDBX (`vectordb.py`) and EMX-RAG (`emx_rag.py`) |
 | `src/baseline.py` | Baseline (LLM without retrieval) |
 | `src/voting_scripts/` | EMX-VOTING (`emx-voting.py`) and EMX-SVOTING (`emx-svoting.py`) |
@@ -34,7 +34,7 @@ The evidence archives in `datasets/data/` cover the 37 ESG reports of the GreenC
 | Use | Model |
 |---|---|
 | Baseline, EMX-RAG and EMX-KGRAG generation | `google/gemma-3-27b-it` |
-| Knowledge-graph construction (steps `1`, `2`, `3`, `6a`) | `gemini-2.5-flash` (Google API) |
+| Knowledge-graph construction (steps `1`–`3`) and claim decomposition (`6a`) | `gemini-2.5-flash` (Google API) |
 | Image descriptions for EmeraldDBX (`vectordb.py`) | `Qwen/Qwen2.5-VL-32B-Instruct-AWQ` |
 | Entity resolution (step `4`) | `nomic-embed-text` (embeddings) and `gemma3:latest` (match verification), both run locally through Ollama |
 | Embeddings | `sentence-transformers/all-mpnet-base-v2` (EmeraldDBX), `multi-qa-MiniLM-L6-cos-v1` (claim nodes), `sentence-transformers/all-MiniLM-L6-v2` (KPI extraction) |
@@ -52,7 +52,7 @@ Classification, judging and ILORA evaluation use temperature 0 or close to it (E
 ## Running the pipelines
 
 1. Install the requirements (`pip install -r requirements.txt`) and fill in `.env` from `.env.example` (Gemini API keys, Hugging Face token). EmeraldGraphX requires a Neo4j instance with the Graph Data Science plugin.
-2. Build the evidence stores: `src/EmeraldKG/0-…` to `6b-…` in order for EmeraldGraphX, and `src/EmeraldDB/vectordb.py` for EmeraldDBX.
+2. Build the evidence stores: `src/EmeraldKG/0-…` to `5-…` in order for the knowledge graph, `6a-…` and `6b-…` for the claims, and `src/EmeraldDB/vectordb.py` for EmeraldDBX.
 3. Classify the claims with `src/baseline.py`, `src/EmeraldDB/emx_rag.py` and `src/EmeraldKG/emx_kgrag.py`.
 4. Select between EMX-RAG and EMX-KGRAG with `src/voting_scripts/emx-voting.py` or `emx-svoting.py` (`--panel-size 1|3|5|7`).
 5. Score the justifications with `llm_judge_scripts/pipeline_ranking.py` and plot them with `llm_judge_scripts/ilora_eval.py`. With `--selection` (e.g. `emx-svoting:results/voting_results/emx_svoting/emx_svoting_5_judges.csv`), `pipeline_ranking.py` also derives the scores of a voting variant from those of EMX-RAG and EMX-KGRAG.
