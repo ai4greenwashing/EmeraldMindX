@@ -17,3 +17,5 @@ ipykernel
 rapidfuzz
 pymupdf
 pdf2image
+scikit-learn
+vllm
