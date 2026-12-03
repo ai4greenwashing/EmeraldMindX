@@ -64,7 +64,7 @@ Scripts with command-line options list them with `--help`. The others are config
 
 | Path | Contents |
 |---|---|
-| `results/emx_pipelines/` | Baseline, EMX-RAG and EMX-KGRAG: label, justification and retrieved evidence for every claim |
+| `results/emx_pipelines/` | Baseline, EMX-RAG and EMX-KGRAG: label, justification and retrieved evidence for every claim. EMX-Anchor-BFS (`*_anchor_bfs.csv`): GreenClaims and EmeraldPromise |
 | `results/base_predictions.csv` | Gold label and the EMX-RAG and EMX-KGRAG labels for every claim |
 | `results/voting_results/` | EMX-VOTING and EMX-SVOTING for panels of 1, 3, 5 and 7 judges: votes or summed confidences, selected pipeline and final label per claim. The file `abstention_summary.csv` gives overall accuracy and abstentions |
 | `results/pip_ranking/` | ILORA scores of every justification (Fig. 8). The voting variants receive the score of the justification they select. When the EMX-SVOTING judges are tied and EMX-SVOTING abstains (13 claims), the score of the EMX-KGRAG justification is used |
